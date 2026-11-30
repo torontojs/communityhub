@@ -1,12 +1,17 @@
 import './SignInForm.css';
 import { useRef, useState } from 'react';
 import Button from '../Button/Button.tsx';
+import NotificationBox from '../NotificationBox/NotificationBox.tsx';
+
+const SIGN_IN_ERROR_MESSAGE = 'Sign in failed. Please try again.';
+const NETWORK_ERROR_MESSAGE = 'Unable to connect. Please check your internet connection and try again.';
 
 const SignInForm = (): React.JSX.Element => {
 	const emailInputRef = useRef<HTMLInputElement>(null);
 	const passwordInputRef = useRef<HTMLInputElement>(null);
 
 	const [isLoading, setIsLoading] = useState<boolean>(false);
+	const [error, setError] = useState<string | null>(null);
 
 	const signin = async (email: string, password: string) => {
 		try {
@@ -22,16 +27,19 @@ const SignInForm = (): React.JSX.Element => {
 				setIsLoading(false);
 				const errorData = await response.json();
 				console.error('Response not ok: ', errorData);
+				setError(errorData.message ?? SIGN_IN_ERROR_MESSAGE);
 			} else {
 				window.location.href = '/pages/home';
 			}
 		} catch (err) {
 			console.error(err);
+			setError(NETWORK_ERROR_MESSAGE);
 			setIsLoading(false);
 		}
 	};
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		setIsLoading(true);
+		setError(null);
 		event.preventDefault();
 
 		const emailIsValid = emailInputRef.current?.checkValidity() ?? false;
@@ -93,6 +101,12 @@ const SignInForm = (): React.JSX.Element => {
 					<span>Insert your password</span>
 				</div>
 			</div>
+
+			{error && (
+				<NotificationBox variant='error' title='Unable to sign in' onDismiss={() => setError(null)}>
+					<p>{error}</p>
+				</NotificationBox>
+			)}
 
 			<Button type='submit' isLarge={true} style={{ color: 'white', background: '#ED343F' }} aria-label='Complete sign-up form button' disabled={isLoading}>
 				{isLoading ? 'Logging In' : 'Log In'}
