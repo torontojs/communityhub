@@ -4,7 +4,6 @@ import Button from '../Button/Button.tsx';
 import NotificationBox from '../NotificationBox/NotificationBox.tsx';
 
 const SIGN_IN_ERROR_MESSAGE = 'Sign in failed. Please try again.';
-const NETWORK_ERROR_MESSAGE = 'Unable to connect. Please check your internet connection and try again.';
 
 const SignInForm = (): React.JSX.Element => {
 	const emailInputRef = useRef<HTMLInputElement>(null);
@@ -26,14 +25,12 @@ const SignInForm = (): React.JSX.Element => {
 			if (response.status !== 200) {
 				setIsLoading(false);
 				const errorData = await response.json();
-				console.error('Response not ok: ', errorData);
 				setError(errorData.message ?? SIGN_IN_ERROR_MESSAGE);
 			} else {
 				window.location.href = '/pages/home';
 			}
-		} catch (err) {
-			console.error(err);
-			setError(NETWORK_ERROR_MESSAGE);
+		} catch {
+			setError(SIGN_IN_ERROR_MESSAGE);
 			setIsLoading(false);
 		}
 	};
