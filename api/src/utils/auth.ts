@@ -2,6 +2,7 @@ import type { Context } from 'hono';
 import { getCookie, setCookie } from 'hono/cookie';
 import type { CookieOptions } from 'hono/utils/cookie';
 import z from 'zod';
+import { DBTables } from './db.ts';
 
 /** One Day */
 // eslint-disable-next-line @typescript-eslint/no-magic-numbers
@@ -106,6 +107,23 @@ async function extendExistingSession({
 	return session;
 }
 
+async function getActiveAccessLevel(database: D1Database, id: string) {
+	const result = await database
+		.prepare(`
+			SELECT accessLevel AS access
+			FROM ${DBTables.ACCESS}
+			WHERE
+				id = ?
+				AND activatedAt IS NOT NULL
+				AND deletedAt IS NULL
+			LIMIT 1
+		`)
+		.bind(id)
+		.first<{ access: AccessLevel }>();
+
+	return result?.access;
+}
+
 export async function revalidateSession(context: ContextWithBindings) {
 	const sessionToken = getCookie(context, SESSION_COOKIE_NAME);
 	if (!sessionToken) {
@@ -129,9 +147,16 @@ export async function revalidateSession(context: ContextWithBindings) {
 		return;
 	}
 
+	// The account may have been deactivated or had its access level changed since sign-in
+	const currentAccess = await getActiveAccessLevel(context.env.Database, session.id);
+	if (!currentAccess) {
+		await deleteSession({ context, sessionToken });
+		return;
+	}
+
 	const extendedSession = await extendExistingSession({
 		sessionToken,
-		session,
+		session: { ...session, access: currentAccess },
 		context
 	});
 
