@@ -284,29 +284,31 @@ describe('Authentication routes', () => {
 
 	describe('POST /api/auth/sign-out', () => {
 		it('signs out and invalidates the session when a valid session token is provided', async () => {
-			const token = '00000000-0000-0000-0000-000000000000';
+			// Placeholder token, stored directly in KV below instead of coming from a real sign-in
+			const fakeSessionToken = '00000000-0000-0000-0000-000000000000';
 			const sessionPayload = {
-				id: token,
+				// Must be an active seeded profile, as sessions are revalidated against the database
+				id: '3c5123c0-8548-4a02-a83c-32e9ce67eae8',
 				name: 'King Arthur',
 				email: 'king.arthur@camelot.uk',
 				password: 'H0lyGr@il42!',
 				access: 'volunteer' as const,
 				status: 'active',
-				token,
+				token: fakeSessionToken,
 				originalExpiry: new Date().toISOString()
 			};
 
-			await env.SessionTokens.put(token, JSON.stringify(sessionPayload));
+			await env.SessionTokens.put(fakeSessionToken, JSON.stringify(sessionPayload));
 
 			const response = await app.request('/api/auth/sign-out', {
 				method: 'POST',
-				headers: { Cookie: `auth_token=${token}` }
+				headers: { Cookie: `auth_token=${fakeSessionToken}` }
 			}, env);
 
 			expect(response.status).toBe(StatusCodes.NO_CONTENT);
 
 			const remaining = await env.SessionTokens.list();
-			expect(remaining.keys.some(({ name }) => name === token)).toBe(false);
+			expect(remaining.keys.some(({ name }) => name === fakeSessionToken)).toBe(false);
 		});
 
 		it('returns unauthorized when the session token is missing', async () => {
@@ -370,6 +372,46 @@ describe('Authentication routes', () => {
 				body: JSON.stringify({ token, password })
 			}, env);
 			expect(replayResponse.status).toBe(StatusCodes.UNPROCESSABLE_CONTENT);
+		});
+	});
+
+	describe('Session revalidation', () => {
+		const organizer = {
+			id: '3c5123c0-8548-4a02-a83c-32e9ce67eae8',
+			email: 'king.arthur@camelot.uk',
+			password: 'H0lyGr@il42!L0rd'
+		};
+
+		async function signInAsOrganizer() {
+			const response = await app.request('/api/auth/sign-in', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ email: organizer.email, password: organizer.password })
+			}, env);
+			expect(response.status).toBe(StatusCodes.OKAY);
+
+			const token = /auth_token=([^;]+)/u.exec(response.headers.get('set-cookie') ?? '')?.[1];
+			assert(token, 'Expected an auth_token cookie');
+
+			return token;
+		}
+
+		it('rejects and removes an existing session once the account is deactivated', async () => {
+			const token = await signInAsOrganizer();
+
+			await env.Database
+				.prepare('UPDATE access SET deletedAt = ? WHERE id = ?')
+				.bind(new Date().toISOString(), organizer.id)
+				.run();
+
+			const response = await app.request('/api/teams', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', 'Cookie': `auth_token=${token}` },
+				body: JSON.stringify({ name: 'Grinch Team', description: 'Created by a deactivated organizer' })
+			}, env);
+
+			expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
+			expect(await env.SessionTokens.get(token)).toBeNull();
 		});
 	});
 });

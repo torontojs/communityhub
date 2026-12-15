@@ -43,7 +43,7 @@ jobs:
 
   api-tests:
     name: API Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
     concurrency:
