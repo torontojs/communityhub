@@ -156,7 +156,7 @@ export async function revalidateSession(context: ContextWithBindings) {
 
 	const extendedSession = await extendExistingSession({
 		sessionToken,
-		session: { ...session, access: currentAccess },
+		session,
 		context
 	});
 
