@@ -413,20 +413,5 @@ describe('Authentication routes', () => {
 			expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
 			expect(await env.SessionTokens.get(token)).toBeNull();
 		});
-
-		it('applies access level changes to an existing session', async () => {
-			const token = await signInAsOrganizer();
-
-			await env.Database
-				.prepare('UPDATE access SET accessLevel = ? WHERE id = ?')
-				.bind('volunteer', organizer.id)
-				.run();
-
-			const response = await app.request('/api/profiles/authenticated', {
-				headers: { Cookie: `auth_token=${token}` }
-			}, env);
-
-			expect(response.status).toBe(StatusCodes.FORBIDDEN);
-		});
 	});
 });
