@@ -12,7 +12,11 @@ const FILE_UPLOAD_SIZE_IN_BYTES = 5 * 1024 * 1024;
 /** 1kb (1024 characters) */
 export const SHORT_TEXT_SIZE_IN_CHAR = 1024;
 
-/** 16kb (16 * 1024 characters) */
+/** 16kb (16 * 1024 characters)
+Keep LONG_TEXT_SIZE_IN_CHAR in sync with:
+`SUBJECT_MAX_LENGTH` in `api/src/routes/email-campaign/validation.ts`
+`maxLength` in `src/components/EmailCampaignComposer/EmailCampaignComposer.tsx`
+*/
 export const LONG_TEXT_SIZE_IN_CHAR = 16 * 1024;
 
 export const bodySizeCheck = bodyLimit({

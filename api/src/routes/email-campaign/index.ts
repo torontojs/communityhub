@@ -13,12 +13,12 @@ import {
 	StatusResponseSchema
 } from '../../utils/responses.ts';
 import {
+	claimPendingRecipients,
 	type DeliverableRecipient,
 	finishCampaign,
 	getAudienceOptions,
 	getCampaignByIdempotencyKey,
 	getCampaignDeliveryState,
-	getPendingRecipients,
 	getRecentCampaigns,
 	insertCampaign,
 	isUniqueConstraintError,
@@ -280,10 +280,11 @@ emailCampaignRoutes.openapi(
 			// A campaign left in 'sending' never finished attempting its recipients, so this
 			// retry resumes it rather than reporting a result that never happened.
 			if (existingCampaign.status === 'sending') {
-				const pendingRecipients = await getPendingRecipients(context.env.Database, existingCampaign.id);
+				const resumedRecipients = await claimPendingRecipients(context.env.Database, existingCampaign.id);
+				const storedContent = { ...data, subject: existingCampaign.subject, message: existingCampaign.message };
 
-				await (pendingRecipients.length > 0 ?
-					deliverCampaign(context, existingCampaign.id, data, pendingRecipients) :
+				await (resumedRecipients.length > 0 ?
+					deliverCampaign(context, existingCampaign.id, storedContent, resumedRecipients) :
 					finishCampaign(context.env.Database, existingCampaign.id));
 			}
 
@@ -308,10 +309,9 @@ emailCampaignRoutes.openapi(
 
 		const { id: createdBy } = getSession(context);
 		let campaignId: string;
-		let campaignRecipients: DeliverableRecipient[];
 
 		try {
-			({ campaignId, recipients: campaignRecipients } = await insertCampaign(context.env.Database, createdBy, data, recipients));
+			({ campaignId } = await insertCampaign(context.env.Database, createdBy, data, recipients));
 		} catch (error) {
 			// A concurrent request with the same key won the insert; defer to its campaign.
 			if (!isUniqueConstraintError(error)) {
@@ -321,7 +321,8 @@ emailCampaignRoutes.openapi(
 			return respondWithCampaign(context, data.idempotencyKey, StatusCodes.OKAY);
 		}
 
-		await deliverCampaign(context, campaignId, data, campaignRecipients);
+		const claimedRecipients = await claimPendingRecipients(context.env.Database, campaignId);
+		await deliverCampaign(context, campaignId, data, claimedRecipients);
 
 		return respondWithCampaign(context, data.idempotencyKey, StatusCodes.CREATED);
 	}

@@ -11,7 +11,7 @@ interface EmailSendingParams {
 	text?: string;
 }
 
-export async function sendEmail(context: Context<EnvironmentBindings>, { apiKey, from, to, subject, text, html }: EmailSendingParams) {
+async function sendEmail(context: Context<EnvironmentBindings>, { apiKey, from, to, subject, text, html }: EmailSendingParams) {
 	if (context.env.ARE_EMAILS_LOCAL_ONLY === 'true') {
 		/* eslint-disable no-console */
 		console.log(`[📨] You got mail!`);
@@ -58,6 +58,7 @@ export async function sendCommunityNotificationEmail(context: Context<Environmen
 	subject
 }: CommunityNotificationEmailParams) {
 	const escapedMessage = escapeHtml(message).replace(/\n/gu, '<br>');
+	const footerText = `You are receiving this because you are a member of the TorontoJS Community Hub. To stop receiving these emails, contact ${senderEmail}.`;
 	const logoUrl = new URL('/torontojs-logo.png', context.env.FRONTEND_URL).toString();
 
 	return sendEmail(context, {
@@ -65,8 +66,8 @@ export async function sendCommunityNotificationEmail(context: Context<Environmen
 		from: senderEmail,
 		to: email,
 		subject,
-		text: message,
-		html: generateCommunityNotificationHtml(logoUrl, escapeHtml(subject), escapedMessage)
+		text: `${message}\n\n---\n${footerText}`,
+		html: generateCommunityNotificationHtml(logoUrl, escapeHtml(subject), escapedMessage, escapeHtml(footerText))
 	});
 }
 

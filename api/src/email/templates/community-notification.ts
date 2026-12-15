@@ -1,5 +1,5 @@
 // `subject` and `messageHtml` must already be HTML-escaped by the caller before they reach this template.
-export function generateCommunityNotificationHtml(logoUrl: string, subject: string, messageHtml: string) {
+export function generateCommunityNotificationHtml(logoUrl: string, subject: string, messageHtml: string, footerHtml?: string) {
 	return `
     <!doctype html>
     <html xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -187,6 +187,7 @@ export function generateCommunityNotificationHtml(logoUrl: string, subject: stri
                           <td align="center" style="font-size:0px;padding:0;word-break:break-word;">
                             <div style="font-family:'Source Sans 3', Helvetica, Arial, sans-serif;font-size:14px;font-weight:400;line-height:1.6;text-align:center;color:#555555;">
                               <p style="padding: 0; margin: 0; font-weight: 400;">TorontoJS Community Hub</p>
+                              ${footerHtml ? `<p style="padding: 8px 0 0; margin: 0; font-weight: 400;">${footerHtml}</p>` : ''}
                             </div>
                           </td>
                         </tr>

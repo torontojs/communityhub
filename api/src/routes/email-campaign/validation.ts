@@ -5,6 +5,10 @@ import { IdSchema } from '../../utils/db.ts';
 import { ProfileStatusSchema } from '../auth/validation.ts';
 import { ProfileSchema } from '../profile/validation.ts';
 
+/**Keep SUBJECT_MAX_LENGTH in sync with:
+`maxLength` in `src/components/EmailCampaignComposer/EmailCampaignComposer.tsx`
+`LONG_TEXT_SIZE_IN_CHAR` in `api/src/middleware/body-size.ts`
+*/
 const SUBJECT_MAX_LENGTH = 200;
 // Bounds the SQL `IN (...)` clause built from these arrays; a normal UI selection never approaches this.
 const MAX_AUDIENCE_IDS = 500;
@@ -27,7 +31,7 @@ export type EmailCampaignAudience = z.infer<typeof EmailCampaignAudienceSchema>;
 export const PreviewEmailCampaignSchema = z.object({ audience: EmailCampaignAudienceSchema });
 
 export const CreateEmailCampaignSchema = z.object({
-	subject: z.string().trim().min(1, 'Subject is required.').max(SUBJECT_MAX_LENGTH),
+	subject: z.string().trim().min(1, 'Subject is required.').max(SUBJECT_MAX_LENGTH).refine((value) => !/[\r\n]/u.test(value), 'Subject cannot contain line breaks.'),
 	message: z.string().trim().min(1, 'Message is required.').max(LONG_TEXT_SIZE_IN_CHAR),
 	audience: EmailCampaignAudienceSchema,
 	idempotencyKey: z.uuid()
@@ -70,7 +74,7 @@ export type EmailCampaignStatus = z.infer<typeof EmailCampaignStatusSchema>;
 
 export const EmailCampaignSummarySchema = z.object({
 	id: IdSchema,
-	subject: z.string(),
+	subject: z.string().trim().min(1, 'Subject is required.').max(SUBJECT_MAX_LENGTH).regex(/^[^\r\n]*$/u, 'Subject cannot contain line breaks.'),
 	status: EmailCampaignStatusSchema,
 	recipientCount: z.number().int().nonnegative(),
 	sentCount: z.number().int().nonnegative(),

@@ -40,6 +40,17 @@ describe('Email campaign validation', () => {
 		expect(result.success).toBe(false);
 	});
 
+	test('rejects a subject with line breaks', () => {
+		const result = CreateEmailCampaignSchema.safeParse({
+			subject: 'Hello\nWorld',
+			message: 'Body text',
+			audience: { mode: 'all' },
+			idempotencyKey: crypto.randomUUID()
+		});
+
+		expect(result.success).toBe(false);
+	});
+
 	test('requires a subject and message', () => {
 		const result = CreateEmailCampaignSchema.safeParse({
 			subject: ' ',

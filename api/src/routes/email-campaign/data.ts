@@ -187,14 +187,20 @@ export async function getCampaignDeliveryState(database: D1Database, idempotency
 	`).bind(idempotencyKey).first<CampaignDeliveryState>();
 }
 
-/** Recipients of a campaign that were never attempted, in insertion order. */
-export async function getPendingRecipients(database: D1Database, campaignId: string): Promise<DeliverableRecipient[]> {
+// A claim older than this is treated as abandoned (the Worker that made it died).
+const CLAIM_TIMEOUT_MINUTES = 10;
+const MILLISECONDS_PER_MINUTE = 60_000;
+
+export async function claimPendingRecipients(database: D1Database, campaignId: string): Promise<DeliverableRecipient[]> {
+	const now = new Date();
+	// 10-minute timeout (10 minutes x 60,000 miliseconds per minute)
+	const staleBefore = new Date(now.getTime() - CLAIM_TIMEOUT_MINUTES * MILLISECONDS_PER_MINUTE).toISOString();
 	const { results } = await database.prepare(`
-		SELECT id, email
-		FROM ${DBTables.EMAIL_CAMPAIGN_RECIPIENT}
-		WHERE campaignId = ? AND status = 'pending'
-		ORDER BY insertedAt
-	`).bind(campaignId).run<DeliverableRecipient>();
+		UPDATE ${DBTables.EMAIL_CAMPAIGN_RECIPIENT}
+		SET attemptedAt = ?
+		WHERE campaignId = ? AND status = 'pending' AND (attemptedAt IS NULL OR attemptedAt < ?)
+		RETURNING id, email
+	`).bind(now.toISOString(), campaignId, staleBefore).all<DeliverableRecipient>();
 
 	return results;
 }

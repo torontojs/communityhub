@@ -1,4 +1,4 @@
--- Migration number: 0008
+-- Migration number: 0009
 
 CREATE TABLE IF NOT EXISTS email_campaign (
 	id TEXT NOT NULL UNIQUE COLLATE BINARY,

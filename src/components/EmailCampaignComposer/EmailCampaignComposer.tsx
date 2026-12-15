@@ -299,6 +299,10 @@ const EmailCampaignComposer = (): React.JSX.Element => {
 						</span>
 						<textarea
 							id='campaign-message'
+							/* Keep maxLength in sync with:
+							`SUBJECT_MAX_LENGTH` in `api/src/routes/email-campaign/validation.ts`
+							`LONG_TEXT_SIZE_IN_CHAR` in `api/src/middleware/body-size.ts`
+							*/
 							maxLength={16_384}
 							required
 							rows={8}
