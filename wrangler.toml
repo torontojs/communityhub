@@ -61,7 +61,7 @@ preview_id = "vms-local-password-reset-token"
 NODE_ENV = "development"
 # On deployment, Wrangler Toml over write the variables in Cloudflare Dashboard.
 # Ensure these variables align with the variables required in Cloudflare Dashboard.
-# SENDER_EMAIL="organizers+dev@torontojs.com"
+# SENDER_EMAIL="vms@torontojs.com"
 # BASE_URL = "https://vms-dev.torontojs.com"
 # FRONTEND_URL = "https://volunteer-dev.torontojs.com"
 # The following variables are being for testing
@@ -101,7 +101,7 @@ preview_id = "vms-dev-password-reset-token"
 # PRODUCTION env configuration
 [env.production.vars]
 NODE_ENV = "production"
-SENDER_EMAIL="organizers@torontojs.com"
+SENDER_EMAIL="vms@torontojs.com"
 BASE_URL = "https://vms.torontojs.com"
 FRONTEND_URL = "https://volunteer.torontojs.com"
 
