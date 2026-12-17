@@ -26,7 +26,7 @@ export default function NotificationBox({ title, variant, onDismiss, children }:
 				<use href={`#${iconMap[variant]}`} />
 			</svg>
 			<div className='content'>{children}</div>
-			<button aria-label='Dismiss notification' onClick={onDismiss}>
+			<button type='button' aria-label='Dismiss notification' onClick={onDismiss}>
 				<svg>
 					<use href='#icon-close' />
 				</svg>
